@@ -36,6 +36,11 @@ class ChatResponse(BaseModel):
     reply: str = Field(..., description="The reply to the message")
     thread_id: str = Field(..., description="The thread ID")
 
+MemoryType = Literal["semantic", "episodes", "profile", "procedural"]
+
+class MemoryByTypeResponse(BaseModel):
+    memory_type: MemoryType = Field(..., description="The type of memory")
+    items: list[dict] = Field(..., description="The memory items")
 class MemoryListReponse(BaseModel):
     semantic: list[dict] = Field(..., description="The semantic memory")
     episodes: list[dict] = Field(..., description="The episodes memory")
