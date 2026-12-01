@@ -1,8 +1,11 @@
 from dataclasses import dataclass
 
 from chatup.agents.schemas import Episode, ProceduralBehavior, SemanticFact, UserProfile
+from chatup.agents.utlis import messages_to_openai_dicts
 from chatup.config import Settings
 
+from langchain_core.messages import BaseMessage
+from langchain_core.runnables import RunnableConfig
 from langmem import ReflectionExecutor, create_memory_manager
 from langgraph.store.postgres import PostgresStore
 
@@ -20,6 +23,13 @@ class MemoryRuntime:
     profile: ReflectionExecutor
     episodic: ReflectionExecutor
     procedural: ReflectionExecutor
+
+    def schedule_background(self, messages: list[BaseMessage], config: RunnableConfig) -> None:
+        payload = {"messages": messages_to_openai_dicts(messages)}
+        delay = int(self.settings.memory_debounce_seconds)
+
+        for executor in (self.semantic, self.profile, self.episodic, self.procedural):
+            executor.submit(payload, config=config, after_seconds=delay)
 
 def build_memory_runtime(
         settings: Settings,
