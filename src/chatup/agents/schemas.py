@@ -34,13 +34,13 @@ class UserProfile(BaseModel):
     gender: Optional[str] = None
     location: Optional[str] = None
     occupation: Optional[str] = None
-    interests: Optional[list[str]] = None
-    goals: Optional[list[str]] = None
-    preferences: Optional[list[str]] = None
-    constraints: Optional[list[str]] = None
+    interests: list[str] = Field(default_factory=list)
+    goals: list[str] = Field(default_factory=list)
+    preferences: list[str] = Field(default_factory=list)
+    constraints: list[str] = Field(default_factory=list)
     communication_style: Optional[str] = None
-    expertise_areas: Optional[list[str]] = None
-    notes: Optional[str] = None
+    expertise_areas: list[str] = Field(default_factory=list)
+    notes: str = ""
 
 
 class SemanticFact(BaseModel):

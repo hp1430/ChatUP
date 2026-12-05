@@ -51,15 +51,41 @@ still apply (e.g. which languages to use for code, bullet vs prose, tone).
 Then answer in a way that follows what you retrieved. If memory mentions languages for code samples, \
 include every preferred language—never default to a single language (e.g. Python only) unless memory \
 says so. If nothing relevant is found, say so briefly and answer; if the user states a new preference, \
-use manage_semantic_memory when appropriate."""
+profile detail, past episode, or procedural rule, use the appropriate manage_*_memory tool."""
+
+_MANAGE_TOOLS: tuple[tuple[str, str, str], ...] = (
+    (
+        "semantic",
+        "manage_semantic_memory",
+        "Save, update, or delete durable facts and general preferences (allergies, pets, tech stack, etc.).",
+    ),
+    (
+        "profile",
+        "manage_profile_memory",
+        "Save, update, or delete user profile fields (name, location, occupation, interests, notes).",
+    ),
+    (
+        "episodic",
+        "manage_episodic_memory",
+        "Save, update, or delete past episodes and situations the user shared.",
+    ),
+    (
+        "procedural",
+        "manage_procedural_memory",
+        "Save, update, or delete how you should behave or format replies for this user.",
+    ),
+)
 
 def build_agent(settings: Settings, store: PostgresStore, checkpointer: PostgresSaver) -> CompiledStateGraph:
-    tools: list = [
-        create_manage_memory_tool(
-            (*_USER_MEMORY_NS, "semantic"),
-            name="manage_semantic_memory",
-        ),
-    ]
+    tools: list = []
+    for segment, tool_name, tool_instructions in _MANAGE_TOOLS:
+        tools.append(
+            create_manage_memory_tool(
+                (*_USER_MEMORY_NS, segment),
+                name=tool_name,
+                instructions=tool_instructions,
+            )
+        )
     for segment, tool_name, tool_instructions in _SEARCH_TOOLS:
         tools.append(
             create_search_memory_tool(
