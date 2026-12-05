@@ -46,3 +46,9 @@ class MemoryListReponse(BaseModel):
     episodes: list[dict] = Field(..., description="The episodes memory")
     profile: list[dict] = Field(..., description="The profile memory")
     procedural: list[dict] = Field(..., description="The procedural memory")
+
+
+class CompactionSummaryResponse(BaseModel):
+    thread_id: str = Field(..., description="The thread ID")
+    has_compaction: bool = Field(..., description="Whether the thread has a compaction summary")
+    summary: str | None = Field(None, description="The latest compaction summary")

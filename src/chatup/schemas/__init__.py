@@ -10,6 +10,7 @@ from chatup.schemas.api import (
     MemoryListReponse,
     MemoryByTypeResponse,
     MemoryType,
+    CompactionSummaryResponse,
 )
 
 __all__ = [
@@ -24,4 +25,5 @@ __all__ = [
     "MemoryListReponse",
     "MemoryByTypeResponse",
     "MemoryType",
+    "CompactionSummaryResponse",
 ]

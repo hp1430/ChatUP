@@ -41,6 +41,24 @@ async def get_thread_messages(
     return runtime.get_chat_history(user_id=user_id, thread_id=thread_id)
 
 
+async def get_thread_compaction(
+    pool: AsyncConnectionPool,
+    runtime: AppRuntime,
+    thread_id: str,
+    user_id: str,
+) -> dict[str, str | bool | None]:
+    """Return the latest compaction summary for a thread if it belongs to user_id."""
+    if not await verify_thread_ownership(pool, thread_id=thread_id, user_id=user_id):
+        raise PermissionError("Thread does not belong to user")
+
+    summary = runtime.get_compaction_summary(user_id=user_id, thread_id=thread_id)
+    return {
+        "thread_id": thread_id,
+        "has_compaction": bool(summary),
+        "summary": summary or None,
+    }
+
+
 async def chat_stream(
     pool: AsyncConnectionPool,
     runtime: AppRuntime,

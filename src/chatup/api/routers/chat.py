@@ -4,8 +4,19 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 
 from chatup.api.deps import AppRuntimeDep, PoolDep, UserIdDep
-from chatup.schemas.api import ChatRequest, ChatResponse, MessageItem, MessageResponse
-from chatup.services.chat import chat_once, chat_stream, get_thread_messages
+from chatup.schemas.api import (
+    ChatRequest,
+    ChatResponse,
+    CompactionSummaryResponse,
+    MessageItem,
+    MessageResponse,
+)
+from chatup.services.chat import (
+    chat_once,
+    chat_stream,
+    get_thread_compaction,
+    get_thread_messages,
+)
 
 router = APIRouter(prefix="/api/threads", tags=["chat"])
 
@@ -30,6 +41,26 @@ async def list_thread_messages(
         thread_id=thread_id,
         messages=[MessageItem.model_validate(m) for m in messages],
     )
+
+
+@router.get("/{thread_id}/compaction", response_model=CompactionSummaryResponse)
+async def get_compaction_summary(
+    thread_id: str,
+    user_id: UserIdDep,
+    pool: PoolDep,
+    runtime: AppRuntimeDep,
+) -> CompactionSummaryResponse:
+    try:
+        compaction = await get_thread_compaction(
+            pool=pool,
+            runtime=runtime,
+            thread_id=thread_id,
+            user_id=user_id,
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+    return CompactionSummaryResponse.model_validate(compaction)
 
 
 @router.post("/{thread_id}/chat", response_model=ChatResponse)

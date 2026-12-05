@@ -12,7 +12,11 @@ from langgraph.store.postgres import PostgresStore
 
 from chatup.agents.build import build_agent
 from chatup.agents.memory_runtime import MemoryRuntime, build_memory_runtime, build_store
-from chatup.agents.utlis import checkpoint_messages_to_chat, extract_assistant_reply
+from chatup.agents.utlis import (
+    checkpoint_messages_to_chat,
+    extract_assistant_reply,
+    extract_compaction_summary,
+)
 from chatup.config import Settings
 
 
@@ -50,6 +54,14 @@ class AppRuntime:
         snapshot = self.agent.get_state(config)
         messages = (snapshot.values or {}).get("messages") or []
         return checkpoint_messages_to_chat(messages)
+
+    def get_compaction_summary(self, user_id: str, thread_id: str) -> str:
+        """Return the latest compaction summary for a thread."""
+        config = self._chat_config(user_id, thread_id)
+        snapshot = self.agent.get_state(config)
+        values = getattr(snapshot, "values", None) or {}
+        messages = values.get("messages") or []
+        return extract_compaction_summary(messages)
 
     def list_memories(
         self,

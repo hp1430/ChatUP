@@ -8,7 +8,7 @@ from langchain_core.messages import AIMessage, AIMessageChunk, ToolMessage
 from langchain_core.runnables import RunnableConfig
 from langgraph.graph.state import CompiledStateGraph
 
-from chatup.agents.utlis import _content
+from chatup.agents.utlis import _content, is_summarization_message
 
 
 def _emit(event: dict[str, Any]) -> str:
@@ -39,6 +39,14 @@ def iter_chat_sse_events(
     reply_parts: list[str] = []
     token_started = False
     seen_tool_call_ids: set[str] = set()
+
+    before_snapshot = agent.get_state(config) if config is not None else None
+    before_values = getattr(before_snapshot, "values", None) or {}
+    before_messages = before_values.get("messages") or []
+    messages_before = len(before_messages)
+    before_summary_ids = {
+        getattr(m, "id", None) for m in before_messages if is_summarization_message(m)
+    }
 
     try:
         for chunk, _metadata in agent.stream(
@@ -74,6 +82,22 @@ def iter_chat_sse_events(
                     token_started = True
                 reply_parts.append(text)
                 yield _emit({"type": "token", "content": text})
+
+        after_snapshot = agent.get_state(config) if config is not None else None
+        after_values = getattr(after_snapshot, "values", None) or {}
+        after_messages = after_values.get("messages") or []
+        messages_after = len(after_messages)
+        after_summary_ids = {
+            getattr(m, "id", None) for m in after_messages if is_summarization_message(m)
+        }
+        if after_summary_ids and after_summary_ids != before_summary_ids:
+            yield _emit(
+                {
+                    "type": "compaction",
+                    "messages_before": messages_before,
+                    "messages_after": messages_after,
+                }
+            )
 
         yield _emit(
             {
