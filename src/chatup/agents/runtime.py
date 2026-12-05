@@ -3,6 +3,7 @@ from __future__ import annotations
 from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
 import os
+from typing import Any
 
 from langchain_core.messages import BaseMessage
 from langchain_core.runnables import RunnableConfig
@@ -10,7 +11,7 @@ from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.store.postgres import PostgresStore
 
-from chatup.agents.build import build_agent
+from chatup.agents.build import build_agent, build_summarization_middleware
 from chatup.agents.memory_runtime import MemoryRuntime, build_memory_runtime, build_store
 from chatup.agents.utlis import (
     checkpoint_messages_to_chat,
@@ -62,6 +63,45 @@ class AppRuntime:
         values = getattr(snapshot, "values", None) or {}
         messages = values.get("messages") or []
         return extract_compaction_summary(messages)
+
+    def compact_thread(self, user_id: str, thread_id: str) -> dict[str, Any]:
+        """Manually compact older messages in a thread checkpoint using SummarizationMiddleware."""
+        config = self._chat_config(user_id, thread_id)
+        snapshot = self.agent.get_state(config)
+        values = getattr(snapshot, "values", None) or {}
+        messages = list(values.get("messages") or [])
+        messages_before = len(messages)
+
+        middleware = build_summarization_middleware(self.settings, manual=True)
+        update = middleware.before_model({"messages": messages}, None)  # type: ignore[arg-type]
+        if not update or "messages" not in update:
+            return {
+                "thread_id": thread_id,
+                "compacted": False,
+                "trigger": "manual",
+                "messages_before": messages_before,
+                "messages_after": messages_before,
+                "summary_preview": "",
+                "summary": "",
+                "detail": "Nothing to compact yet.",
+            }
+
+        self.agent.update_state(config, update)
+        after_snapshot = self.agent.get_state(config)
+        after_values = getattr(after_snapshot, "values", None) or {}
+        after_messages = list(after_values.get("messages") or [])
+        messages_after = len(after_messages)
+        summary = extract_compaction_summary(after_messages)
+        return {
+            "thread_id": thread_id,
+            "compacted": True,
+            "trigger": "manual",
+            "messages_before": messages_before,
+            "messages_after": messages_after,
+            "summary_preview": summary[:240],
+            "summary": summary,
+            "detail": "Thread compacted.",
+        }
 
     def list_memories(
         self,

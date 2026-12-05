@@ -8,12 +8,14 @@ from chatup.schemas.api import (
     ChatRequest,
     ChatResponse,
     CompactionSummaryResponse,
+    CompactThreadResult,
     MessageItem,
     MessageResponse,
 )
 from chatup.services.chat import (
     chat_once,
     chat_stream,
+    compact_thread_history,
     get_thread_compaction,
     get_thread_messages,
 )
@@ -61,6 +63,26 @@ async def get_compaction_summary(
         raise HTTPException(status_code=403, detail=str(exc)) from exc
 
     return CompactionSummaryResponse.model_validate(compaction)
+
+
+@router.post("/{thread_id}/compact", response_model=CompactThreadResult)
+async def compact_thread(
+    thread_id: str,
+    user_id: UserIdDep,
+    pool: PoolDep,
+    runtime: AppRuntimeDep,
+) -> CompactThreadResult:
+    try:
+        result = await compact_thread_history(
+            pool=pool,
+            runtime=runtime,
+            thread_id=thread_id,
+            user_id=user_id,
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+    return CompactThreadResult.model_validate(result)
 
 
 @router.post("/{thread_id}/chat", response_model=ChatResponse)

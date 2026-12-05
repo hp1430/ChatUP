@@ -77,6 +77,28 @@ _MANAGE_TOOLS: tuple[tuple[str, str, str], ...] = (
     ),
 )
 
+def build_summarization_middleware(
+    settings: Settings,
+    *,
+    manual: bool = False,
+) -> SummarizationMiddleware:
+    """Build SummarizationMiddleware for either manual compaction or automatic thresholds."""
+    if manual:
+        return SummarizationMiddleware(
+            settings.summarization_model,
+            trigger=("messages", 1),
+            keep=("messages", settings.compaction_keep_messages),
+        )
+    return SummarizationMiddleware(
+        settings.summarization_model,
+        trigger=[
+            ("messages", settings.compaction_trigger_messages),
+            ("tokens", settings.compaction_trigger_tokens),
+        ],
+        keep=("messages", settings.compaction_keep_messages),
+    )
+
+
 def build_agent(settings: Settings, store: PostgresStore, checkpointer: PostgresSaver) -> CompiledStateGraph:
     tools: list = []
     for segment, tool_name, tool_instructions in _MANAGE_TOOLS:
@@ -98,16 +120,7 @@ def build_agent(settings: Settings, store: PostgresStore, checkpointer: Postgres
 
     middleware = []
     if settings.compaction_auto_enabled:
-        middleware.append(
-            SummarizationMiddleware(
-                settings.summarization_model,
-                trigger=[
-                    ("messages", settings.compaction_trigger_messages),
-                    ("tokens", settings.compaction_trigger_tokens),
-                ],
-                keep=("messages", settings.compaction_keep_messages)
-            )
-        )
+        middleware.append(build_summarization_middleware(settings, manual=False))
     return create_agent(
         settings.chat_model,
         tools=tools,

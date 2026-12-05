@@ -59,6 +59,21 @@ async def get_thread_compaction(
     }
 
 
+async def compact_thread_history(
+    pool: AsyncConnectionPool,
+    runtime: AppRuntime,
+    thread_id: str,
+    user_id: str,
+) -> dict[str, object]:
+    """Verify thread ownership, compact the thread checkpoint, and touch the thread."""
+    if not await verify_thread_ownership(pool, thread_id=thread_id, user_id=user_id):
+        raise PermissionError("Thread does not belong to user")
+
+    result = runtime.compact_thread(user_id=user_id, thread_id=thread_id)
+    await touch_thread(pool, thread_id=thread_id)
+    return result
+
+
 async def chat_stream(
     pool: AsyncConnectionPool,
     runtime: AppRuntime,
