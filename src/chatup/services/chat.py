@@ -1,6 +1,9 @@
+from collections.abc import AsyncIterator
+
 from psycopg_pool import AsyncConnectionPool
 
 from chatup.agents.runtime import AppRuntime
+from chatup.agents.streaming import iter_chat_sse_events
 from chatup.repositories import touch_thread
 from chatup.services.threads import verify_thread_ownership
 
@@ -36,3 +39,30 @@ async def get_thread_messages(
         raise PermissionError("Thread does not belong to user")
 
     return runtime.get_chat_history(user_id=user_id, thread_id=thread_id)
+
+
+async def chat_stream(
+    pool: AsyncConnectionPool,
+    runtime: AppRuntime,
+    user_id: str,
+    thread_id: str,
+    message: str,
+) -> AsyncIterator[str]:
+    """Stream SSE chat events for a thread and update long-term memory afterward."""
+    if not await verify_thread_ownership(pool, thread_id=thread_id, user_id=user_id):
+        raise PermissionError("Thread does not belong to user")
+
+    config = runtime._chat_config(user_id, thread_id)
+    try:
+        for frame in iter_chat_sse_events(
+            user_message=message,
+            agent=runtime.agent,
+            config=config,
+            thread_id=thread_id,
+        ):
+            yield frame
+    finally:
+        snapshot = runtime.agent.get_state(config)
+        messages = (snapshot.values or {}).get("messages") or []
+        runtime.memory.schedule_background(messages, config)
+        await touch_thread(pool, thread_id=thread_id)
