@@ -37,6 +37,10 @@ class Settings(BaseSettings):
     langsmith_api_key: str = ""
     langsmith_project: str = "chatup"
 
+    e2b_api_key: str = ""
+    e2b_enabled: bool = True
+    e2b_timeout_seconds: int = 120
+
     def configure_langsmith(self) -> None:
         """Export LangSmith settings to os.environ so LangChain picks them up."""
         if not self.langsmith_tracing:
