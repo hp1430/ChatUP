@@ -117,9 +117,9 @@ flowchart TD
   - Add an in-memory `thread_id -> sandbox_id` registry (e.g., a thread-safe dictionary) so each thread reuses its active E2B sandbox without DB persistence.
 - [x] **Phase 3: OpenAI Decision Gate**
   - Create `src/chatup/agents/e2b_decision.py` with `ExecutionDecision(should_execute: bool, reason: str)` using OpenAI Structured Outputs.
-- [ ] **Phase 4: E2B Sandbox Tool**
+- [x] **Phase 4: E2B Sandbox Tool**
   - Create `src/chatup/agents/e2b_tool.py` with `execute_python_code(code: str)` to connect/recreate per-thread sandboxes and return formatted output.
-- [ ] **Phase 5: Agent, Prompt & Streaming Integration**
+- [x] **Phase 5: Agent, Prompt & Streaming Integration**
   - Register the tool and decision gate in `src/chatup/agents/build.py`, update `_CHAT_SYSTEM_PROMPT`, and verify streaming in `src/chatup/agents/streaming.py`.
 - [ ] **Phase 6: Verification & Testing**
   - Add unit tests (mocking `Sandbox`) and run end-to-end `/chat` tests, confirming traces in LangSmith.

@@ -20,11 +20,11 @@ Return should_execute=false only for general conversation, conceptual explanatio
 opinions, or requests that do not involve code execution or calculation."""
 
 
-async def decide_execution(
+def decide_execution_sync(
     user_input: str,
     settings: Settings | None = None,
 ) -> ExecutionDecision:
-    """Use OpenAI structured output to decide if user_input requires E2B execution."""
+    """Synchronous version of decide_execution for sync runtime paths."""
     cfg = settings or get_settings()
     if not cfg.e2b_enabled or not cfg.e2b_api_key:
         return ExecutionDecision(
@@ -37,7 +37,7 @@ async def decide_execution(
         api_key=SecretStr(cfg.openai_api_key) if cfg.openai_api_key else None,
     ).with_structured_output(ExecutionDecision)
 
-    result = await llm.ainvoke(
+    result = llm.invoke(
         [
             SystemMessage(content=_DECISION_SYSTEM_PROMPT),
             HumanMessage(content=user_input),

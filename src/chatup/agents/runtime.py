@@ -12,6 +12,7 @@ from langgraph.graph.state import CompiledStateGraph
 from langgraph.store.postgres import PostgresStore
 
 from chatup.agents.build import build_agent, build_summarization_middleware
+from chatup.agents.e2b_decision import decide_execution_sync
 from chatup.agents.memory_runtime import MemoryRuntime, build_memory_runtime, build_store
 from chatup.agents.utlis import (
     checkpoint_messages_to_chat,
@@ -41,8 +42,21 @@ class AppRuntime:
 
     def chat(self, user_id: str, thread_id: str, user_message: str) -> tuple[str, list[BaseMessage]]:
         config = self._chat_config(user_id, thread_id)
+        decision = decide_execution_sync(user_message, self.settings)
+        input_messages: list[dict[str, str]] = []
+        if decision.should_execute:
+            input_messages.append(
+                {
+                    "role": "system",
+                    "content": (
+                        f"Execution gate: should_execute=True ({decision.reason}). "
+                        "You MUST use execute_code_in_sandbox to execute and verify the result."
+                    ),
+                }
+            )
+        input_messages.append({"role": "user", "content": user_message})
         self.agent.invoke(
-            {"messages": [{"role": "user", "content": user_message}]},
+            {"messages": input_messages},
             config=config,
         )
         snapshot = self.agent.get_state(config)

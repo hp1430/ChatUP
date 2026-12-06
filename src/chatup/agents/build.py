@@ -7,6 +7,7 @@ from langgraph.graph.state import CompiledStateGraph
 from langgraph.store.postgres import PostgresStore
 from langmem import create_manage_memory_tool, create_search_memory_tool
 
+from chatup.agents.e2b_tool import execute_code_in_sandbox
 from chatup.config import Settings
 
 
@@ -52,7 +53,10 @@ still apply (e.g. which languages to use for code, bullet vs prose, tone).
 Then answer in a way that follows what you retrieved. If memory mentions languages for code samples, \
 include every preferred language—never default to a single language (e.g. Python only) unless memory \
 says so. If nothing relevant is found, say so briefly and answer; if the user states a new preference, \
-profile detail, past episode, or procedural rule, use the appropriate manage_*_memory tool."""
+profile detail, past episode, or procedural rule, use the appropriate manage_*_memory tool.
+
+For any coding, calculation, or output-verification question, use execute_code_in_sandbox to run \
+and verify the result in the sandbox rather than predicting or guessing the output."""
 
 _MANAGE_TOOLS: tuple[tuple[str, str, str], ...] = (
     (
@@ -117,6 +121,8 @@ def build_agent(settings: Settings, store: PostgresStore, checkpointer: Postgres
                 instructions=tool_instructions,
             )
         )
+    if settings.e2b_enabled:
+        tools.append(execute_code_in_sandbox)
 
     middleware = []
     if settings.compaction_auto_enabled:
