@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     chat_model: str = "gpt-4o-mini"
     summarization_model: str = "gpt-4o-mini"
     memory_model: str = "gpt-4o-mini"
+    decision_model: str = "gpt-6-luna"
 
     memory_debounce_seconds: float = 8.0
 

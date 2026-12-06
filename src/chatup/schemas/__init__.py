@@ -13,6 +13,7 @@ from chatup.schemas.api import (
     CompactionSummaryResponse,
     CompactThreadResult,
 )
+from chatup.schemas.e2b import ExecutionDecision
 
 __all__ = [
     "LoginRequest",
@@ -28,4 +29,5 @@ __all__ = [
     "MemoryType",
     "CompactionSummaryResponse",
     "CompactThreadResult",
+    "ExecutionDecision",
 ]

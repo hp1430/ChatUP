@@ -115,7 +115,7 @@ flowchart TD
   - Add `e2b_api_key`, `e2b_enabled`, and `e2b_timeout_seconds` to `src/chatup/config/settings.py` and `.env.example`.
 - [x] **Phase 2: Per-Thread In-Memory `sandbox_id` Store**
   - Add an in-memory `thread_id -> sandbox_id` registry (e.g., a thread-safe dictionary) so each thread reuses its active E2B sandbox without DB persistence.
-- [ ] **Phase 3: OpenAI Decision Gate**
+- [x] **Phase 3: OpenAI Decision Gate**
   - Create `src/chatup/agents/e2b_decision.py` with `ExecutionDecision(should_execute: bool, reason: str)` using OpenAI Structured Outputs.
 - [ ] **Phase 4: E2B Sandbox Tool**
   - Create `src/chatup/agents/e2b_tool.py` with `execute_python_code(code: str)` to connect/recreate per-thread sandboxes and return formatted output.
