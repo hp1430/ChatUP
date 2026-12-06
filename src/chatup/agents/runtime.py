@@ -49,8 +49,8 @@ class AppRuntime:
                 {
                     "role": "system",
                     "content": (
-                        f"Execution gate: should_execute=True ({decision.reason}). "
-                        "You MUST use execute_code_in_sandbox to execute and verify the result."
+                        f"Execution gate: should_execute=True, language={decision.language} ({decision.reason}). "
+                        f"You MUST use execute_code_in_sandbox with language='{decision.language}' to execute and verify the result."
                     ),
                 }
             )

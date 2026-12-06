@@ -12,3 +12,7 @@ class ExecutionDecision(BaseModel):
     reason: str = Field(
         description="Brief explanation of why sandbox execution is or is not required."
     )
+    language: str = Field(
+        default="python",
+        description="Target programming language for execution (e.g. python, cpp, c, javascript, bash).",
+    )

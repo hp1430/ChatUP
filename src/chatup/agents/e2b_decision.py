@@ -15,7 +15,8 @@ or checking program output in any programming language).
 
 Return should_execute=true whenever code execution or calculation is relevant—even \
 if the output seems easy to predict, we must execute it in the sandbox rather than \
-guessing.
+guessing. Also set language to the appropriate programming language (e.g. python, cpp, c, \
+javascript, bash; default to python for math/calculations).
 Return should_execute=false only for general conversation, conceptual explanations, \
 opinions, or requests that do not involve code execution or calculation."""
 
