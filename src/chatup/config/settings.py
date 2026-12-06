@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -30,6 +31,21 @@ class Settings(BaseSettings):
     compaction_trigger_messages: int = 30
     compaction_trigger_tokens: int = 50000
     compaction_keep_messages: int = 5
+
+    langsmith_tracing: bool = False
+    langsmith_endpoint: str = "https://api.smith.langchain.com"
+    langsmith_api_key: str = ""
+    langsmith_project: str = "chatup"
+
+    def configure_langsmith(self) -> None:
+        """Export LangSmith settings to os.environ so LangChain picks them up."""
+        if not self.langsmith_tracing:
+            return
+        os.environ.setdefault("LANGSMITH_TRACING", "true")
+        os.environ.setdefault("LANGSMITH_ENDPOINT", self.langsmith_endpoint)
+        if self.langsmith_api_key:
+            os.environ.setdefault("LANGSMITH_API_KEY", self.langsmith_api_key)
+        os.environ.setdefault("LANGSMITH_PROJECT", self.langsmith_project)
 
     @property
     def database_url(self) -> str:

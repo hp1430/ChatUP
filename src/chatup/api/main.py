@@ -10,9 +10,11 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from chatup.api.routers import auth, chat, health, memory, threads
+from chatup.config.settings import get_settings
 
 
 def create_app() -> FastAPI:
+    get_settings().configure_langsmith()
     application = FastAPI(title="ChatUp API", version="0.1.0")
     application.add_middleware(
         CORSMiddleware,
